@@ -1,0 +1,4 @@
+Downloading SRR27851158
+fastq/SRR27851158_1.fastq.gz: OK
+fastq/SRR27851158_2.fastq.gz: FAILED
+md5sum: WARNING: 1 computed checksum did NOT match

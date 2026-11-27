@@ -1,0 +1,26 @@
+Aligning SRR27851149
+Traceback (most recent call last):
+  File "/scratch/ramasubbu.v/conda/envs/embryo/bin/hisat2_read_statistics.py", line 210, in <module>
+    reads_stat(args.read_file, args.read_count)
+  File "/scratch/ramasubbu.v/conda/envs/embryo/bin/hisat2_read_statistics.py", line 168, in reads_stat
+    for id, seq in fstream:
+  File "/scratch/ramasubbu.v/conda/envs/embryo/bin/hisat2_read_statistics.py", line 44, in parser_FQ
+    if line[0] == '@':
+IndexError: index out of range
+3327320 reads; of these:
+  3327320 (100.00%) were paired; of these:
+    3247256 (97.59%) aligned concordantly 0 times
+    63636 (1.91%) aligned concordantly exactly 1 time
+    16428 (0.49%) aligned concordantly >1 times
+    ----
+    3247256 pairs aligned concordantly 0 times; of these:
+      5746 (0.18%) aligned discordantly 1 time
+    ----
+    3241510 pairs aligned 0 times concordantly or discordantly; of these:
+      6483020 mates make up the pairs; of these:
+        6460208 (99.65%) aligned 0 times
+        19026 (0.29%) aligned exactly 1 time
+        3786 (0.06%) aligned >1 times
+2.92% overall alignment rate
+[bam_sort_core] merging from 0 files and 4 in-memory blocks...
+Done SRR27851149

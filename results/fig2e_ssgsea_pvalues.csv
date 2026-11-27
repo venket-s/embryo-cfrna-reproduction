@@ -1,0 +1,6 @@
+pathway,EWE_vs_ESM,EWE_vs_AWE,ESM_vs_AWE
+Endosomal transport,0.0034,0.75,7.1e-11
+Macroautophagy,0.0013,0.057,7.9e-13
+Small GTPase signalling,0.93,0.21,1
+Vesicle transport (Golgi),0.0062,6e-6,1.9e-10
+Vesicle transport (general),0.34,0.23,0.71

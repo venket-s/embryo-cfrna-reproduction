@@ -1,0 +1,74 @@
+Processing SRR27851126
+Read1 before filtering:
+total reads: 8158309
+total bases: 1231904659
+Q20 bases: 1128736348(91.6253%)
+Q30 bases: 1063118614(86.2988%)
+Q40 bases: 868616090(70.51%)
+
+Read2 before filtering:
+total reads: 8158309
+total bases: 1231904659
+Q20 bases: 1094395959(88.8377%)
+Q30 bases: 993822272(80.6736%)
+Q40 bases: 747734246(60.6974%)
+
+Read1 after filtering:
+total reads: 7935608
+total bases: 705643665
+Q20 bases: 696313577(98.6778%)
+Q30 bases: 674670315(95.6106%)
+Q40 bases: 554778605(78.6202%)
+
+Read2 after filtering:
+total reads: 7935608
+total bases: 703659089
+Q20 bases: 672825557(95.6181%)
+Q30 bases: 627107025(89.1209%)
+Q40 bases: 469724752(66.7546%)
+
+Filtering result:
+reads passed filter: 15871216
+reads failed due to low quality: 439078
+reads failed due to too many N: 382
+reads failed due to too short: 5926
+reads failed due to adapter dimer: 16
+reads with adapter trimmed: 13334666
+bases trimmed due to adapters: 836727717
+
+Duplication rate: 32.6187%
+
+Insert size peak (evaluated by paired-end reads): 39
+
+JSON report: logs/fastp_SRR27851126.json
+HTML report: logs/fastp_SRR27851126.html
+
+fastp -i fastq/SRR27851126_1.fastq.gz -I fastq/SRR27851126_2.fastq.gz -o trimmed/SRR27851126_1.fq.gz -O trimmed/SRR27851126_2.fq.gz --adapter_sequence CTGTCTCTTATACACATCT --adapter_sequence_r2 CTGTCTCTTATACACATCT --cut_tail -l 20 -w 4 -j logs/fastp_SRR27851126.json -h logs/fastp_SRR27851126.html 
+fastp v1.4.0, time used: 47 seconds
+Traceback (most recent call last):
+  File "/scratch/ramasubbu.v/conda/envs/embryo/bin/hisat2_read_statistics.py", line 210, in <module>
+    reads_stat(args.read_file, args.read_count)
+  File "/scratch/ramasubbu.v/conda/envs/embryo/bin/hisat2_read_statistics.py", line 168, in reads_stat
+    for id, seq in fstream:
+  File "/scratch/ramasubbu.v/conda/envs/embryo/bin/hisat2_read_statistics.py", line 44, in parser_FQ
+    if line[0] == '@':
+IndexError: index out of range
+Warning: the current version of HISAT2 () is older than the version (2.0.0) used to build the index.
+         Users are strongly recommended to update HISAT2 to the latest version.
+7935608 reads; of these:
+  7935608 (100.00%) were paired; of these:
+    5622383 (70.85%) aligned concordantly 0 times
+    2153293 (27.13%) aligned concordantly exactly 1 time
+    159932 (2.02%) aligned concordantly >1 times
+    ----
+    5622383 pairs aligned concordantly 0 times; of these:
+      6681 (0.12%) aligned discordantly 1 time
+    ----
+    5615702 pairs aligned 0 times concordantly or discordantly; of these:
+      11231404 mates make up the pairs; of these:
+        11134818 (99.14%) aligned 0 times
+        86262 (0.77%) aligned exactly 1 time
+        10324 (0.09%) aligned >1 times
+29.84% overall alignment rate
+[bam_sort_core] merging from 1 files and 4 in-memory blocks...
+Done SRR27851126

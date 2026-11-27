@@ -1,0 +1,7 @@
+data/
+Rlib/
+.Rproj.user/
+*_cache/
+*_files/
+.Rhistory
+.RData

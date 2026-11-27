@@ -1,0 +1,72 @@
+Processing SRR27851168
+Read1 before filtering:
+total reads: 3778526
+total bases: 570557426
+Q20 bases: 483105662(84.6726%)
+Q30 bases: 445857320(78.1442%)
+Q40 bases: 367107036(64.3418%)
+
+Read2 before filtering:
+total reads: 3778526
+total bases: 570557426
+Q20 bases: 445609729(78.1008%)
+Q30 bases: 388885750(68.1589%)
+Q40 bases: 297224675(52.0937%)
+
+Read1 after filtering:
+total reads: 2997346
+total bases: 347731936
+Q20 bases: 338059001(97.2183%)
+Q30 bases: 324901792(93.4346%)
+Q40 bases: 271199058(77.9908%)
+
+Read2 after filtering:
+total reads: 2997346
+total bases: 350039992
+Q20 bases: 332613270(95.0215%)
+Q30 bases: 309914204(88.5368%)
+Q40 bases: 240806334(68.7939%)
+
+Filtering result:
+reads passed filter: 5994692
+reads failed due to low quality: 1489268
+reads failed due to too many N: 2762
+reads failed due to too short: 70298
+reads failed due to adapter dimer: 32
+reads with adapter trimmed: 3553757
+bases trimmed due to adapters: 164076843
+
+Duplication rate: 24.3859%
+
+Insert size peak (evaluated by paired-end reads): 1
+
+JSON report: logs/fastp_SRR27851168.json
+HTML report: logs/fastp_SRR27851168.html
+
+fastp -i fastq/SRR27851168_1.fastq.gz -I fastq/SRR27851168_2.fastq.gz -o trimmed/SRR27851168_1.fq.gz -O trimmed/SRR27851168_2.fq.gz --adapter_sequence CTGTCTCTTATACACATCT --adapter_sequence_r2 CTGTCTCTTATACACATCT --cut_tail -l 20 -w 4 -j logs/fastp_SRR27851168.json -h logs/fastp_SRR27851168.html 
+fastp v1.4.0, time used: 27 seconds
+Traceback (most recent call last):
+  File "/scratch/ramasubbu.v/conda/envs/embryo/bin/hisat2_read_statistics.py", line 210, in <module>
+    reads_stat(args.read_file, args.read_count)
+  File "/scratch/ramasubbu.v/conda/envs/embryo/bin/hisat2_read_statistics.py", line 168, in reads_stat
+    for id, seq in fstream:
+  File "/scratch/ramasubbu.v/conda/envs/embryo/bin/hisat2_read_statistics.py", line 44, in parser_FQ
+    if line[0] == '@':
+IndexError: index out of range
+2997346 reads; of these:
+  2997346 (100.00%) were paired; of these:
+    760718 (25.38%) aligned concordantly 0 times
+    1831297 (61.10%) aligned concordantly exactly 1 time
+    405331 (13.52%) aligned concordantly >1 times
+    ----
+    760718 pairs aligned concordantly 0 times; of these:
+      4323 (0.57%) aligned discordantly 1 time
+    ----
+    756395 pairs aligned 0 times concordantly or discordantly; of these:
+      1512790 mates make up the pairs; of these:
+        1328221 (87.80%) aligned 0 times
+        134350 (8.88%) aligned exactly 1 time
+        50219 (3.32%) aligned >1 times
+77.84% overall alignment rate
+[bam_sort_core] merging from 0 files and 4 in-memory blocks...
+Done SRR27851168

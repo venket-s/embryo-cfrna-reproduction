@@ -1,0 +1,766 @@
+
+        ==========     _____ _    _ ____  _____  ______          _____  
+        =====         / ____| |  | |  _ \|  __ \|  ____|   /\   |  __ \ 
+          =====      | (___ | |  | | |_) | |__) | |__     /  \  | |  | |
+            ====      \___ \| |  | |  _ <|  _  /|  __|   / /\ \ | |  | |
+              ====    ____) | |__| | |_) | | \ \| |____ / ____ \| |__| |
+        ==========   |_____/ \____/|____/|_|  \_\______/_/    \_\_____/
+	  v2.0.1
+
+//========================== featureCounts setting ===========================\\
+||                                                                            ||
+||             Input files : 103 BAM files                                    ||
+||                           o SRR27851106.bam                                ||
+||                           o SRR27851107.bam                                ||
+||                           o SRR27851108.bam                                ||
+||                           o SRR27851109.bam                                ||
+||                           o SRR27851111.bam                                ||
+||                           o SRR27851112.bam                                ||
+||                           o SRR27851113.bam                                ||
+||                           o SRR27851114.bam                                ||
+||                           o SRR27851115.bam                                ||
+||                           o SRR27851116.bam                                ||
+||                           o SRR27851117.bam                                ||
+||                           o SRR27851118.bam                                ||
+||                           o SRR27851119.bam                                ||
+||                           o SRR27851120.bam                                ||
+||                           o SRR27851121.bam                                ||
+||                           o SRR27851122.bam                                ||
+||                           o SRR27851123.bam                                ||
+||                           o SRR27851124.bam                                ||
+||                           o SRR27851125.bam                                ||
+||                           o SRR27851126.bam                                ||
+||                           o SRR27851127.bam                                ||
+||                           o SRR27851128.bam                                ||
+||                           o SRR27851129.bam                                ||
+||                           o SRR27851130.bam                                ||
+||                           o SRR27851131.bam                                ||
+||                           o SRR27851132.bam                                ||
+||                           o SRR27851133.bam                                ||
+||                           o SRR27851134.bam                                ||
+||                           o SRR27851135.bam                                ||
+||                           o SRR27851136.bam                                ||
+||                           o SRR27851137.bam                                ||
+||                           o SRR27851138.bam                                ||
+||                           o SRR27851139.bam                                ||
+||                           o SRR27851140.bam                                ||
+||                           o SRR27851141.bam                                ||
+||                           o SRR27851142.bam                                ||
+||                           o SRR27851143.bam                                ||
+||                           o SRR27851144.bam                                ||
+||                           o SRR27851145.bam                                ||
+||                           o SRR27851146.bam                                ||
+||                           o SRR27851147.bam                                ||
+||                           o SRR27851148.bam                                ||
+||                           o SRR27851149.bam                                ||
+||                           o SRR27851150.bam                                ||
+||                           o SRR27851151.bam                                ||
+||                           o SRR27851152.bam                                ||
+||                           o SRR27851153.bam                                ||
+||                           o SRR27851154.bam                                ||
+||                           o SRR27851155.bam                                ||
+||                           o SRR27851157.bam                                ||
+||                           o SRR27851158.bam                                ||
+||                           o SRR27851159.bam                                ||
+||                           o SRR27851160.bam                                ||
+||                           o SRR27851161.bam                                ||
+||                           o SRR27851162.bam                                ||
+||                           o SRR27851163.bam                                ||
+||                           o SRR27851164.bam                                ||
+||                           o SRR27851165.bam                                ||
+||                           o SRR27851166.bam                                ||
+||                           o SRR27851167.bam                                ||
+||                           o SRR27851168.bam                                ||
+||                           o SRR27851169.bam                                ||
+||                           o SRR27851170.bam                                ||
+||                           o SRR27851171.bam                                ||
+||                           o SRR27851172.bam                                ||
+||                           o SRR27851173.bam                                ||
+||                           o SRR27851174.bam                                ||
+||                           o SRR27851175.bam                                ||
+||                           o SRR27851176.bam                                ||
+||                           o SRR27851177.bam                                ||
+||                           o SRR27851178.bam                                ||
+||                           o SRR27851179.bam                                ||
+||                           o SRR27851184.bam                                ||
+||                           o SRR27851185.bam                                ||
+||                           o SRR27851186.bam                                ||
+||                           o SRR27851188.bam                                ||
+||                           o SRR27851189.bam                                ||
+||                           o SRR27851191.bam                                ||
+||                           o SRR27851192.bam                                ||
+||                           o SRR27851193.bam                                ||
+||                           o SRR27851194.bam                                ||
+||                           o SRR27851195.bam                                ||
+||                           o SRR27851196.bam                                ||
+||                           o SRR27851197.bam                                ||
+||                           o SRR27851198.bam                                ||
+||                           o SRR27851199.bam                                ||
+||                           o SRR27851200.bam                                ||
+||                           o SRR27851201.bam                                ||
+||                           o SRR27851202.bam                                ||
+||                           o SRR27851203.bam                                ||
+||                           o SRR27851204.bam                                ||
+||                           o SRR27851205.bam                                ||
+||                           o SRR27851206.bam                                ||
+||                           o SRR27851207.bam                                ||
+||                           o SRR27851208.bam                                ||
+||                           o SRR27851209.bam                                ||
+||                           o SRR27851210.bam                                ||
+||                           o SRR27851211.bam                                ||
+||                           o SRR27851212.bam                                ||
+||                           o SRR27851213.bam                                ||
+||                           o SRR27851214.bam                                ||
+||                           o SRR27851215.bam                                ||
+||                           o SRR27851219.bam                                ||
+||                                                                            ||
+||             Output file : featureCounts_counts.txt                         ||
+||                 Summary : featureCounts_counts.txt.summary                 ||
+||              Annotation : gencode.v37.annotation.gtf (GTF)                 ||
+||      Dir for temp files : counts                                           ||
+||                                                                            ||
+||                 Threads : 8                                                ||
+||                   Level : meta-feature level                               ||
+||              Paired-end : yes                                              ||
+||      Multimapping reads : counted (fractional)                             ||
+|| Multi-overlapping reads : counted                                          ||
+||   Min overlapping bases : 1                                                ||
+||                                                                            ||
+||          Chimeric reads : counted                                          ||
+||        Both ends mapped : not required                                     ||
+||                                                                            ||
+\\============================================================================//
+
+//================================= Running ==================================\\
+||                                                                            ||
+|| Load annotation file gencode.v37.annotation.gtf ...                        ||
+||    Features : 1460986                                                      ||
+||    Meta-features : 60651                                                   ||
+||    Chromosomes/contigs : 25                                                ||
+||                                                                            ||
+|| Process BAM file SRR27851106.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 9110670                                              ||
+||    Successfully assigned alignments : 2891578 (31.7%)                      ||
+||    Running time : 0.10 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851107.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 9404291                                              ||
+||    Successfully assigned alignments : 5148722 (54.7%)                      ||
+||    Running time : 0.13 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851108.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 49457594                                             ||
+||    Successfully assigned alignments : 30559817 (61.8%)                     ||
+||    Running time : 0.52 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851109.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 8062984                                              ||
+||    Successfully assigned alignments : 4612914 (57.2%)                      ||
+||    Running time : 0.09 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851111.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 3245237                                              ||
+||    Successfully assigned alignments : 981199 (30.2%)                       ||
+||    Running time : 0.05 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851112.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 9702000                                              ||
+||    Successfully assigned alignments : 4286335 (44.2%)                      ||
+||    Running time : 0.14 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851113.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 17893202                                             ||
+||    Successfully assigned alignments : 8505290 (47.5%)                      ||
+||    Running time : 0.36 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851114.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 15426320                                             ||
+||    Successfully assigned alignments : 7814542 (50.7%)                      ||
+||    Running time : 0.34 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851115.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 18056362                                             ||
+||    Successfully assigned alignments : 9236778 (51.2%)                      ||
+||    Running time : 0.45 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851116.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 18403706                                             ||
+||    Successfully assigned alignments : 7988923 (43.4%)                      ||
+||    Running time : 0.42 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851117.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 18087827                                             ||
+||    Successfully assigned alignments : 8845405 (48.9%)                      ||
+||    Running time : 0.40 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851118.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 18065631                                             ||
+||    Successfully assigned alignments : 8540941 (47.3%)                      ||
+||    Running time : 0.45 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851119.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 17462005                                             ||
+||    Successfully assigned alignments : 8763805 (50.2%)                      ||
+||    Running time : 0.40 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851120.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 7691762                                              ||
+||    Successfully assigned alignments : 360401 (4.7%)                        ||
+||    Running time : 0.07 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851121.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 19639647                                             ||
+||    Successfully assigned alignments : 8385131 (42.7%)                      ||
+||    Running time : 0.46 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851122.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 21022841                                             ||
+||    Successfully assigned alignments : 9790864 (46.6%)                      ||
+||    Running time : 0.69 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851123.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 15145311                                             ||
+||    Successfully assigned alignments : 8678666 (57.3%)                      ||
+||    Running time : 0.31 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851124.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 14902291                                             ||
+||    Successfully assigned alignments : 7723501 (51.8%)                      ||
+||    Running time : 0.31 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851125.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 17613759                                             ||
+||    Successfully assigned alignments : 9292339 (52.8%)                      ||
+||    Running time : 0.38 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851126.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 8412978                                              ||
+||    Successfully assigned alignments : 257527 (3.1%)                        ||
+||    Running time : 0.10 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851127.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 18779419                                             ||
+||    Successfully assigned alignments : 8972312 (47.8%)                      ||
+||    Running time : 0.48 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851128.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 15798788                                             ||
+||    Successfully assigned alignments : 1400816 (8.9%)                       ||
+||    Running time : 0.28 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851129.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 8297044                                              ||
+||    Successfully assigned alignments : 336103 (4.1%)                        ||
+||    Running time : 0.09 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851130.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 9981549                                              ||
+||    Successfully assigned alignments : 434881 (4.4%)                        ||
+||    Running time : 0.19 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851131.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 6881099                                              ||
+||    Successfully assigned alignments : 125525 (1.8%)                        ||
+||    Running time : 0.11 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851132.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 9474604                                              ||
+||    Successfully assigned alignments : 362169 (3.8%)                        ||
+||    Running time : 0.17 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851133.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 10005361                                             ||
+||    Successfully assigned alignments : 337849 (3.4%)                        ||
+||    Running time : 0.12 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851134.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 14450375                                             ||
+||    Successfully assigned alignments : 1686546 (11.7%)                      ||
+||    Running time : 0.46 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851135.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 34876207                                             ||
+||    Successfully assigned alignments : 14981741 (43.0%)                     ||
+||    Running time : 1.51 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851136.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 31414144                                             ||
+||    Successfully assigned alignments : 12997892 (41.4%)                     ||
+||    Running time : 1.04 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851137.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 41654872                                             ||
+||    Successfully assigned alignments : 17644752 (42.4%)                     ||
+||    Running time : 1.66 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851138.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 33413495                                             ||
+||    Successfully assigned alignments : 13171343 (39.4%)                     ||
+||    Running time : 1.40 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851139.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 3748990                                              ||
+||    Successfully assigned alignments : 1501425 (40.0%)                      ||
+||    Running time : 0.06 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851140.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 23708414                                             ||
+||    Successfully assigned alignments : 9903933 (41.8%)                      ||
+||    Running time : 0.66 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851141.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 43644506                                             ||
+||    Successfully assigned alignments : 14713706 (33.7%)                     ||
+||    Running time : 2.04 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851142.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 31080830                                             ||
+||    Successfully assigned alignments : 13295818 (42.8%)                     ||
+||    Running time : 1.36 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851143.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 34068850                                             ||
+||    Successfully assigned alignments : 14887561 (43.7%)                     ||
+||    Running time : 1.34 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851144.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 37650762                                             ||
+||    Successfully assigned alignments : 15400489 (40.9%)                     ||
+||    Running time : 1.46 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851145.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 39613756                                             ||
+||    Successfully assigned alignments : 15018062 (37.9%)                     ||
+||    Running time : 1.70 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851146.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 31271461                                             ||
+||    Successfully assigned alignments : 17523872 (56.0%)                     ||
+||    Running time : 0.89 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851147.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 24798119                                             ||
+||    Successfully assigned alignments : 15259898 (61.5%)                     ||
+||    Running time : 0.41 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851148.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 21589539                                             ||
+||    Successfully assigned alignments : 11651442 (54.0%)                     ||
+||    Running time : 0.43 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851149.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 3389312                                              ||
+||    Successfully assigned alignments : 856085 (25.3%)                       ||
+||    Running time : 0.04 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851150.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 33012638                                             ||
+||    Successfully assigned alignments : 15021238 (45.5%)                     ||
+||    Running time : 1.04 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851151.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 21604950                                             ||
+||    Successfully assigned alignments : 13238935 (61.3%)                     ||
+||    Running time : 0.43 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851152.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 18018494                                             ||
+||    Successfully assigned alignments : 3461507 (19.2%)                      ||
+||    Running time : 0.74 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851153.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 20042287                                             ||
+||    Successfully assigned alignments : 4129105 (20.6%)                      ||
+||    Running time : 0.89 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851154.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 31133747                                             ||
+||    Successfully assigned alignments : 8863277 (28.5%)                      ||
+||    Running time : 1.36 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851155.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 13054317                                             ||
+||    Successfully assigned alignments : 1128817 (8.6%)                       ||
+||    Running time : 0.26 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851157.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 14738145                                             ||
+||    Successfully assigned alignments : 7136042 (48.4%)                      ||
+||    Running time : 0.36 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851158.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 20849280                                             ||
+||    Successfully assigned alignments : 2274204 (10.9%)                      ||
+||    Running time : 0.45 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851159.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 13255287                                             ||
+||    Successfully assigned alignments : 1187396 (9.0%)                       ||
+||    Running time : 0.27 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851160.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 18758740                                             ||
+||    Successfully assigned alignments : 2079021 (11.1%)                      ||
+||    Running time : 0.40 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851161.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 3557742                                              ||
+||    Successfully assigned alignments : 411998 (11.6%)                       ||
+||    Running time : 0.11 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851162.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 11407395                                             ||
+||    Successfully assigned alignments : 846187 (7.4%)                        ||
+||    Running time : 0.19 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851163.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 42829414                                             ||
+||    Successfully assigned alignments : 4216418 (9.8%)                       ||
+||    Running time : 0.88 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851164.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 6989649                                              ||
+||    Successfully assigned alignments : 621170 (8.9%)                        ||
+||    Running time : 0.10 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851165.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 10627797                                             ||
+||    Successfully assigned alignments : 897178 (8.4%)                        ||
+||    Running time : 0.18 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851166.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 15122259                                             ||
+||    Successfully assigned alignments : 1386057 (9.2%)                       ||
+||    Running time : 0.25 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851167.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 6403195                                              ||
+||    Successfully assigned alignments : 2342495 (36.6%)                      ||
+||    Running time : 0.08 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851168.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 4602684                                              ||
+||    Successfully assigned alignments : 394116 (8.6%)                        ||
+||    Running time : 0.11 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851169.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 3263044                                              ||
+||    Successfully assigned alignments : 193758 (5.9%)                        ||
+||    Running time : 0.05 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851170.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 1963163                                              ||
+||    Successfully assigned alignments : 177509 (9.0%)                        ||
+||    Running time : 0.04 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851171.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 3285169                                              ||
+||    Successfully assigned alignments : 307363 (9.4%)                        ||
+||    Running time : 0.06 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851172.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 19014927                                             ||
+||    Successfully assigned alignments : 1713336 (9.0%)                       ||
+||    Running time : 0.31 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851173.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 14812484                                             ||
+||    Successfully assigned alignments : 954645 (6.4%)                        ||
+||    Running time : 0.16 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851174.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 16321336                                             ||
+||    Successfully assigned alignments : 1284978 (7.9%)                       ||
+||    Running time : 0.24 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851175.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 13745560                                             ||
+||    Successfully assigned alignments : 1004105 (7.3%)                       ||
+||    Running time : 0.15 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851176.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 32614263                                             ||
+||    Successfully assigned alignments : 9879555 (30.3%)                      ||
+||    Running time : 1.38 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851177.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 33686607                                             ||
+||    Successfully assigned alignments : 9503258 (28.2%)                      ||
+||    Running time : 1.52 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851178.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 44657060                                             ||
+||    Successfully assigned alignments : 12455081 (27.9%)                     ||
+||    Running time : 1.82 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851179.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 40340772                                             ||
+||    Successfully assigned alignments : 11780572 (29.2%)                     ||
+||    Running time : 1.59 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851184.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 7301379                                              ||
+||    Successfully assigned alignments : 455613 (6.2%)                        ||
+||    Running time : 0.09 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851185.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 26131442                                             ||
+||    Successfully assigned alignments : 9730293 (37.2%)                      ||
+||    Running time : 0.92 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851186.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 21298457                                             ||
+||    Successfully assigned alignments : 1514998 (7.1%)                       ||
+||    Running time : 0.31 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851188.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 12840903                                             ||
+||    Successfully assigned alignments : 800560 (6.2%)                        ||
+||    Running time : 0.18 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851189.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 18258185                                             ||
+||    Successfully assigned alignments : 1454504 (8.0%)                       ||
+||    Running time : 0.26 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851191.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 8272185                                              ||
+||    Successfully assigned alignments : 186233 (2.3%)                        ||
+||    Running time : 0.10 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851192.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 10317879                                             ||
+||    Successfully assigned alignments : 413405 (4.0%)                        ||
+||    Running time : 0.11 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851193.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 7577072                                              ||
+||    Successfully assigned alignments : 273456 (3.6%)                        ||
+||    Running time : 0.10 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851194.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 20391611                                             ||
+||    Successfully assigned alignments : 1148259 (5.6%)                       ||
+||    Running time : 0.22 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851195.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 9610490                                              ||
+||    Successfully assigned alignments : 317662 (3.3%)                        ||
+||    Running time : 0.09 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851196.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 7363399                                              ||
+||    Successfully assigned alignments : 222403 (3.0%)                        ||
+||    Running time : 0.07 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851197.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 21222730                                             ||
+||    Successfully assigned alignments : 6955412 (32.8%)                      ||
+||    Running time : 0.52 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851198.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 46838516                                             ||
+||    Successfully assigned alignments : 25480299 (54.4%)                     ||
+||    Running time : 0.54 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851199.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 58233302                                             ||
+||    Successfully assigned alignments : 26204603 (45.0%)                     ||
+||    Running time : 0.61 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851200.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 18804018                                             ||
+||    Successfully assigned alignments : 1580230 (8.4%)                       ||
+||    Running time : 0.25 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851201.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 17055933                                             ||
+||    Successfully assigned alignments : 1174481 (6.9%)                       ||
+||    Running time : 0.25 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851202.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 9251476                                              ||
+||    Successfully assigned alignments : 493112 (5.3%)                        ||
+||    Running time : 0.20 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851203.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 14834168                                             ||
+||    Successfully assigned alignments : 1154711 (7.8%)                       ||
+||    Running time : 0.11 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851204.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 9107006                                              ||
+||    Successfully assigned alignments : 483864 (5.3%)                        ||
+||    Running time : 0.15 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851205.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 20865403                                             ||
+||    Successfully assigned alignments : 1971585 (9.4%)                       ||
+||    Running time : 0.28 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851206.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 11492071                                             ||
+||    Successfully assigned alignments : 672682 (5.9%)                        ||
+||    Running time : 0.13 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851207.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 12752494                                             ||
+||    Successfully assigned alignments : 774357 (6.1%)                        ||
+||    Running time : 0.16 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851208.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 14448940                                             ||
+||    Successfully assigned alignments : 838000 (5.8%)                        ||
+||    Running time : 0.14 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851209.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 7336306                                              ||
+||    Successfully assigned alignments : 1859293 (25.3%)                      ||
+||    Running time : 0.18 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851210.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 50933670                                             ||
+||    Successfully assigned alignments : 29805632 (58.5%)                     ||
+||    Running time : 0.61 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851211.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 6735073                                              ||
+||    Successfully assigned alignments : 492990 (7.3%)                        ||
+||    Running time : 0.09 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851212.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 5757059                                              ||
+||    Successfully assigned alignments : 422358 (7.3%)                        ||
+||    Running time : 0.08 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851213.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 740313                                               ||
+||    Successfully assigned alignments : 75420 (10.2%)                        ||
+||    Running time : 0.02 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851214.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 16869600                                             ||
+||    Successfully assigned alignments : 6461990 (38.3%)                      ||
+||    Running time : 0.16 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851215.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 8857593                                              ||
+||    Successfully assigned alignments : 808049 (9.1%)                        ||
+||    Running time : 0.23 minutes                                             ||
+||                                                                            ||
+|| Process BAM file SRR27851219.bam...                                        ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 47179271                                             ||
+||    Successfully assigned alignments : 23658399 (50.1%)                     ||
+||    Running time : 0.67 minutes                                             ||
+||                                                                            ||
+|| Write the final count table.                                               ||
+|| Write the read assignment summary.                                         ||
+||                                                                            ||
+|| Summary of counting results can be found in file "counts/featureCounts_co  ||
+|| unts.txt.summary"                                                          ||
+||                                                                            ||
+\\============================================================================//
+

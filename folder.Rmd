@@ -1,0 +1,23 @@
+---
+title: "Untitled"
+author: "venketsubbu"
+date: "2026-11-25"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+dir.create("data")
+dir.create("figures")
+dir.create("results")
+list.files()
+```
+
+```{r}
+scratch <- "/scratch/ramasubbu.v/embryo_cfrna"
+
+file.copy(file.path(scratch, "meta/samplesheet.tsv"), "data/")
+file.copy(file.path(scratch, "meta/Supplementary_Tables.xlsx"), "data/")
+
+list.files("data")
+```
+

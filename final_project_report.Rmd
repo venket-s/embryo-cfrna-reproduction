@@ -1,0 +1,801 @@
+---
+title: "Final Project: Reproducibility Study of Embryo Cell-Free RNA (Sugimoto et al., 2026)"
+author: "Venketsubbu Ramasubbu and Jhanavi Yogesh"
+date: "`r format(Sys.time(), '%Y%m%d')`"
+output:
+  rmdformats::readthedown:
+    highlight: pygments
+    code_folding: hide
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(message = FALSE, warning = FALSE, fig.align = "center")
+```
+
+```{css, echo=FALSE}
+#content {
+  max-width: 1500px;
+}
+```
+
+```{r libraries}
+library(readxl)
+library(tidyverse)
+select <- dplyr::select   # Bioconductor packages also define select(); use dplyr's
+
+dir.create("figures", showWarnings = FALSE)
+dir.create("results", showWarnings = FALSE)
+
+grp_cols <- c(EWE = "#1C9FB0", AWE = "#E8736B", ESM = "#5B8FE0", ASM = "#B07CE0")
+```
+
+# Overview
+
+## The paper
+
+Sugimoto, Mariya *et al.* (*Nature Cell Biology*, 2026) sequenced RNA from individual human blastocysts (**whole embryos, WE**) and from the culture medium each embryo grew in (**spent media, SM**), using full-length total RNA-seq (RamDA-seq). Embryos were classified as **euploid** (normal chromosome number) or **aneuploid** from a trophectoderm biopsy, giving four groups:
+
+| Group | Sample | Libraries |
+|---|---|---|
+| EWE | Euploid whole embryo | 19 |
+| AWE | Aneuploid whole embryo | 33 |
+| ESM | Euploid spent medium | 19 |
+| ASM | Aneuploid spent medium | 32 |
+
+The authors argue that cell-free RNA (cfRNA) release is a **regulated** process (linked to vesicle trafficking and autophagy) that is **disrupted in aneuploid embryos**.
+
+## Hypothesis
+
+* **H1 (the paper's claim):** spent-medium RNA mirrors embryo RNA more closely in euploid than aneuploid embryos, and the genes stably shared by embryos and media sit in vesicle-transport and autophagy pathways.
+* **H0:** cfRNA is passive leakage; embryo–medium agreement does not depend on ploidy and stable genes show no pathway enrichment.
+
+## Plan
+
+We reproduced the paper on two tracks:
+
+1. **Track A – the authors' processed data.** Reanalyse Supplementary Table 7 (TMM-normalised expression, 59,545 genes × 103 samples) to reproduce Figs. 1f, 1g, 2e and 4b.
+2. **Track B – raw reads.** Download all 116 libraries from SRA, trim, align and count them ourselves, then reproduce Figs. 3a and 2b and compare our counts with Table 7.
+
+We then tested robustness to **sequencing batch**, which the authors reported was partially confounded with sample group but did not correct.
+
+> **Note on the bash code below:** every bash chunk uses `eval = FALSE`. Knitting this file **shows** the commands but **does not run them**, so nothing is downloaded or realigned. They were run once on the cluster; the R chunks then read the saved outputs from `data/`.
+
+# Computing environment
+
+All heavy processing ran on the Northeastern **Explorer** HPC cluster (Slurm scheduler, `courses` partition). Large files lived in scratch (`/scratch/ramasubbu.v/embryo_cfrna`); final outputs were copied to this course directory.
+
+## Conda environment
+
+HISAT2 and featureCounts were not available as cluster modules, so we built a conda environment in scratch (the home directory was over quota), pinned to the paper's versions. fastp was added after we discovered the reads needed adapter trimming.
+
+```{bash conda-env, eval=FALSE}
+# Run on a compute node, not the login node
+srun --partition=courses --cpus-per-task=2 --mem=8G --time=01:00:00 --pty bash
+
+module load miniforge3/26.7.2-0
+mkdir -p /scratch/$USER/conda/pkgs /scratch/$USER/conda/envs
+export CONDA_PKGS_DIRS=/scratch/$USER/conda/pkgs     # keep the download cache out of $HOME
+
+mamba create -p /scratch/$USER/conda/envs/embryo \
+  -c conda-forge -c bioconda --override-channels \
+  hisat2=2.2.0 subread=2.0.1 -y
+
+mamba install -p /scratch/$USER/conda/envs/embryo \
+  -c conda-forge -c bioconda --override-channels fastp -y
+
+# Check
+eval "$(conda shell.bash hook)"
+conda activate /scratch/$USER/conda/envs/embryo
+conda list hisat2          # 2.2.0 (bioconda build py37hfa133b6_4)
+featureCounts -v           # 2.0.1
+```
+
+## Software versions
+
+| Tool | Paper | This study |
+|---|---|---|
+| Trimming | ramdaq pipeline | fastp 1.4.0 |
+| Aligner | HISAT2 2.2.0 | HISAT2 2.2.0 |
+| SAMtools | 1.10 | 1.21 (cluster module) |
+| featureCounts | 2.0.1 | 2.0.1 |
+| Annotation | GENCODE v37 | GENCODE v37 (main chromosomes) |
+| R | 4.5.0 | 4.4.2 |
+| Bioconductor | 3.21 | 3.20 |
+
+# Data acquisition
+
+## Find the runs
+
+Raw reads are in SRA under **PRJNA1072852**. We used the ENA mirror, which serves ready-made `.fastq.gz` files with MD5 checksums.
+
+```{bash ena-list, eval=FALSE}
+cd /scratch/$USER
+mkdir -p embryo_cfrna/{fastq,logs,meta}
+cd embryo_cfrna
+
+# Download links, sizes and checksums for every run
+curl -s "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=PRJNA1072852&result=read_run&fields=run_accession,sample_alias,sample_title,fastq_ftp,fastq_bytes,fastq_md5&format=tsv" \
+  > meta/ena_runs.tsv
+wc -l meta/ena_runs.tsv        # 117 = 116 runs + header
+
+# Total size: 253.4 GB
+tail -n +2 meta/ena_runs.tsv | cut -f5 | tr ';' '\n' | \
+  awk '{s+=$1} END {printf "%.1f GB\n", s/1e9}'
+
+# Library names (WE84, A25WE ...) and group labels, used to match runs to Table 2
+curl -s "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=PRJNA1072852&result=read_run&fields=run_accession,library_name,run_alias,experiment_alias,experiment_title,sample_accession,sample_description&format=tsv" \
+  > meta/ena_names.tsv
+
+# Expected checksums, one line per file
+tail -n +2 meta/ena_runs.tsv | \
+  awk -F'\t' '{n=split($4,u,";"); split($6,m,";"); for(i=1;i<=n;i++){sub(".*/","",u[i]); print m[i]"  fastq/"u[i]}}' \
+  > meta/md5_expected.txt
+```
+
+The 116 runs split into 19 euploid embryos, 34 aneuploid embryos, 19 euploid media, 34 aneuploid media and 5 mosaic embryo–medium pairs, matching Extended Data Fig. 1.
+
+## Download with a Slurm array
+
+FTP downloads stalled behind the cluster proxy, so we used HTTPS. One array task downloads one run and checks its MD5 sums.
+
+```{bash download, eval=FALSE}
+cat > download.sh << 'EOF'
+#!/bin/bash
+#SBATCH --job-name=ena_dl
+#SBATCH --partition=courses
+#SBATCH --array=1-116%10
+#SBATCH --time=12:00:00
+#SBATCH --mem=2G
+#SBATCH --output=logs/dl_%A_%a.out
+
+cd /scratch/ramasubbu.v/embryo_cfrna
+line=$(tail -n +2 meta/ena_runs.tsv | sed -n "${SLURM_ARRAY_TASK_ID}p")
+run=$(echo "$line" | cut -f1)
+echo "Downloading $run"
+
+echo "$line" | cut -f4 | tr ';' '\n' | while read url; do
+  wget -c -q --tries=20 -P fastq "https://$url"
+done
+
+grep "$run" meta/md5_expected.txt | md5sum -c
+EOF
+
+sbatch download.sh
+
+# Afterwards: all 232 files present and intact
+ls fastq/*.fastq.gz | wc -l
+sbatch --partition=courses --time=02:00:00 --mem=2G --output=logs/md5_check_%j.out \
+  --wrap="cd /scratch/ramasubbu.v/embryo_cfrna && md5sum -c meta/md5_expected.txt"
+grep -v ': OK$' logs/md5_check_*.out     # listed 5 truncated files, which were re-downloaded
+```
+
+Twelve runs timed out on the first attempt and five `_2.fastq.gz` files were truncated; all were re-downloaded and verified.
+
+## Sample sheet
+
+Supplementary Table 2's **Sample ID** matches ENA's `library_name`, and its **"Included in primary analysis"** column marks the 103 libraries the paper used. The excluded 13 are the 5 mosaic embryos and their media, the triploid embryo E80 and its medium, and medium A17SM (24,289 reads).
+
+```{r samplesheet-build, eval=FALSE}
+# Run once; the result is saved as data/samplesheet.tsv
+tab2 <- read_excel("data/Supplementary_Tables.xlsx", sheet = 2, skip = 2)
+ena  <- read_tsv("pipeline/ena_names.tsv")
+
+final <- tab2 %>%
+  left_join(ena, by = c("Sample ID" = "library_name")) %>%
+  mutate(group = str_remove(`Analysis ID`, "[0-9]+$")) %>%
+  filter(`Included in primary analysis` == "Yes")
+
+final %>%
+  select(run = run_accession, sample = `Sample ID`, analysis_id = `Analysis ID`,
+         group, ploidy = `Ploidy status`, batch = `Sequencing batch`) %>%
+  write_tsv("data/samplesheet.tsv")
+```
+
+```{r samplesheet}
+samples <- read_tsv("data/samplesheet.tsv", show_col_types = FALSE)
+group   <- factor(samples$group, levels = c("EWE", "AWE", "ESM", "ASM"))
+table(group)
+```
+
+# Read processing (Track B)
+
+## Reference genome and HISAT2 index
+
+```{bash reference, eval=FALSE}
+mkdir -p ref
+wget -c -P ref https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_37/GRCh38.primary_assembly.genome.fa.gz
+wget -c -P ref https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_37/gencode.v37.annotation.gtf.gz
+gunzip ref/*.gz
+
+cat > ref/build_index.sh << 'EOF'
+#!/bin/bash
+#SBATCH --job-name=hisat2_idx
+#SBATCH --partition=courses
+#SBATCH --time=04:00:00
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=32G
+#SBATCH --output=/scratch/ramasubbu.v/embryo_cfrna/logs/hisat2_index_%j.out
+
+module load miniforge3/26.7.2-0
+eval "$(conda shell.bash hook)"
+conda activate /scratch/ramasubbu.v/conda/envs/embryo
+
+cd /scratch/ramasubbu.v/embryo_cfrna/ref
+hisat2-build -p 8 GRCh38.primary_assembly.genome.fa grch38_idx
+EOF
+
+sbatch ref/build_index.sh
+
+# Check: all 194 sequences of the primary assembly are in the index
+hisat2-inspect -n ref/grch38_idx | wc -l
+```
+
+## Why trimming was essential
+
+Our first test aligned reads straight to the genome and **only 2.9% aligned**. The reads showed why:
+
+```{bash adapter-check, eval=FALSE}
+zcat fastq/SRR27851149_1.fastq.gz | head -400000 | awk 'NR%4==2' | \
+  grep -c CTGTCTCTTATACACATCT        # 67,278 of 100,000 reads contain the Nextera adapter
+```
+
+fastp reported an **insert-size peak of 39 bp**. The RNA fragments are far shorter than the 150 bp reads, so most reads run into the adapter. The authors' ramdaq pipeline trims these; we used fastp. After trimming, the test sample aligned at 69%.
+
+We also tested disabling fastp's quality filter (`-Q`). It kept 1.1 million more reads but mapped reads were unchanged (3.53 vs 3.54 million), so the filter was kept on.
+
+## Trim, align and sort
+
+```{bash align, eval=FALSE}
+cat > align.sh << 'EOF'
+#!/bin/bash
+#SBATCH --job-name=align
+#SBATCH --partition=courses
+#SBATCH --array=1-103%10
+#SBATCH --time=12:00:00
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=32G
+#SBATCH --output=/scratch/ramasubbu.v/embryo_cfrna/logs/align_%A_%a.out
+
+module load miniforge3/26.7.2-0
+eval "$(conda shell.bash hook)"
+conda activate /scratch/ramasubbu.v/conda/envs/embryo
+module load samtools/1.21
+set -euo pipefail                     # stop on any error (placed after setup on purpose)
+
+cd /scratch/ramasubbu.v/embryo_cfrna
+mkdir -p bam trimmed
+run=$(tail -n +2 meta/samplesheet.tsv | sed -n "${SLURM_ARRAY_TASK_ID}p" | cut -f1)
+echo "Processing $run"
+
+# 1. Trim Nextera adapters and low-quality tails
+fastp -i fastq/${run}_1.fastq.gz -I fastq/${run}_2.fastq.gz \
+  -o trimmed/${run}_1.fq.gz -O trimmed/${run}_2.fq.gz \
+  --adapter_sequence CTGTCTCTTATACACATCT --adapter_sequence_r2 CTGTCTCTTATACACATCT \
+  --cut_tail -l 20 -w ${SLURM_CPUS_PER_TASK} \
+  -j logs/fastp_${run}.json -h logs/fastp_${run}.html
+
+# 2. Align to GRCh38 and sort
+hisat2 -p ${SLURM_CPUS_PER_TASK} -x ref/grch38_idx \
+  -1 trimmed/${run}_1.fq.gz -2 trimmed/${run}_2.fq.gz \
+  --summary-file logs/hisat2_${run}.summary \
+  | samtools sort -@ 4 -m 1G -o bam/${run}.bam -
+
+samtools index bam/${run}.bam
+rm trimmed/${run}_1.fq.gz trimmed/${run}_2.fq.gz
+echo "Done $run"
+EOF
+
+sbatch align.sh
+
+# Progress: number of finished samples (target 103)
+grep -l "^Done" logs/align_*_*.out | wc -l
+
+# Lowest alignment rates
+for f in logs/hisat2_*.summary; do echo "$(tail -n 1 $f | cut -d' ' -f1) $(basename $f .summary)"; done | sort -n | head -5
+```
+
+Alignment rates ranged from about **17% to 81%**. The five lowest were all aneuploid spent media (A19SM, A20SM, A24SM, A26SM, A29SM), the same samples with the lowest mapping in Supplementary Table 2. Our mapped read counts were about 75% of the authors' (EWE03: 3.53 vs 4.69 million).
+
+## Count reads per gene
+
+featureCounts used the paper's exact options: `-p` paired-end, `-O` reads overlapping several genes, `-M --fraction` multi-mapping reads split between locations.
+
+```{bash count, eval=FALSE}
+cat > count.sh << 'EOF'
+#!/bin/bash
+#SBATCH --job-name=fcounts
+#SBATCH --partition=courses
+#SBATCH --time=06:00:00
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=16G
+#SBATCH --output=/scratch/ramasubbu.v/embryo_cfrna/logs/fcounts_%j.out
+
+module load miniforge3/26.7.2-0
+eval "$(conda shell.bash hook)"
+conda activate /scratch/ramasubbu.v/conda/envs/embryo
+set -euo pipefail
+
+cd /scratch/ramasubbu.v/embryo_cfrna
+mkdir -p counts
+featureCounts -T 8 -p -O -M --fraction \
+  -a ref/gencode.v37.annotation.gtf \
+  -o counts/featureCounts_counts.txt \
+  bam/*.bam
+EOF
+
+sbatch count.sh
+```
+
+The count matrix and summary were copied to `data/`. The gene ID-to-symbol table was extracted from the same GTF and saved as `data/gene_map.tsv`.
+
+```{r gene-map-build, eval=FALSE}
+# Run once while the GTF was available; result saved as data/gene_map.tsv
+gtf_path  <- "/scratch/ramasubbu.v/embryo_cfrna/ref/gencode.v37.annotation.gtf"
+genes_gtf <- read_tsv(pipe(paste0("awk -F'\\t' '$3==\"gene\"' ", gtf_path)),
+                      col_names = FALSE, show_col_types = FALSE)
+gene_map <- tibble(
+  gene_id   = str_match(genes_gtf$X9, 'gene_id "([^"]+)"')[, 2],
+  gene_name = str_match(genes_gtf$X9, 'gene_name "([^"]+)"')[, 2],
+  gene_type = str_match(genes_gtf$X9, 'gene_type "([^"]+)"')[, 2]
+)
+write_tsv(gene_map, "data/gene_map.tsv")
+```
+
+# Track A: reproducing figures from Table 7
+
+## Load the authors' expression matrix
+
+```{r load-table7}
+xlsx_path <- "data/Supplementary_Tables.xlsx"
+
+expr <- read_excel(xlsx_path, sheet = 7, skip = 2) %>%
+  column_to_rownames("gene_id") %>%
+  as.matrix()
+
+# Every sample name must match the sample sheet
+stopifnot(setequal(colnames(expr), samples$analysis_id))
+expr <- expr[, samples$analysis_id]
+dim(expr)
+```
+
+Table 7 has 59,545 genes (named by gene symbol) and exactly the 103 samples of the final dataset.
+
+## Embryo–medium correlation (Fig. 1g)
+
+The paper reports Pearson r = 0.862 (euploid) and 0.639 (aneuploid) between mean embryo and mean medium expression. The Methods do not say whether values were log-transformed, so we tested both.
+
+```{r correlation-check}
+grp_means <- sapply(levels(group), function(g) rowMeans(expr[, group == g]))
+log_means <- log10(grp_means + 1)
+
+cor_table <- tibble(
+  comparison = c("Euploid: EWE vs ESM", "Aneuploid: AWE vs ASM"),
+  paper      = c(0.862, 0.639),
+  r_log10    = round(c(cor(log_means[, "EWE"], log_means[, "ESM"]),
+                       cor(log_means[, "AWE"], log_means[, "ASM"])), 3),
+  r_raw      = round(c(cor(grp_means[, "EWE"], grp_means[, "ESM"]),
+                       cor(grp_means[, "AWE"], grp_means[, "ASM"])), 3)
+)
+knitr::kable(cor_table)
+```
+
+**Exact match on the log10 scale.** On the raw scale the aneuploid value drops to 0.329, so the published number depends on an unstated transformation.
+
+```{r fig1g, fig.width=8, fig.height=4}
+plot_df <- bind_rows(
+  tibble(comparison = "EWE vs. ESM", embryo = log_means[, "EWE"], medium = log_means[, "ESM"]),
+  tibble(comparison = "AWE vs. ASM", embryo = log_means[, "AWE"], medium = log_means[, "ASM"])
+) %>% mutate(comparison = factor(comparison, levels = c("EWE vs. ESM", "AWE vs. ASM")))
+
+r_labels <- tibble(comparison = factor(c("EWE vs. ESM", "AWE vs. ASM"), levels = levels(plot_df$comparison)),
+                   label = paste0("r = ", cor_table$r_log10))
+
+fig1g <- ggplot(plot_df, aes(embryo, medium)) +
+  geom_hex(bins = 60) +
+  scale_fill_viridis_c(name = "Gene count", limits = c(0, 500), oob = scales::squish) +
+  geom_text(data = r_labels, aes(x = 0.2, y = 4.2, label = label), hjust = 0, inherit.aes = FALSE) +
+  facet_wrap(~ comparison) +
+  labs(x = "WE mean expression (log10 scale)", y = "SM mean expression (log10 scale)") +
+  theme_classic()
+fig1g
+ggsave("figures/fig1g_correlation.png", fig1g, width = 8, height = 4, dpi = 300)
+```
+
+In aneuploid media, expression plateaus around log10 ≈ 2: genes highly expressed inside aneuploid embryos are under-represented in their medium, which lowers the correlation.
+
+## PCA (Fig. 1f)
+
+The paper reports PC1 = 14.6% and PC2 = 5.4%. Again the transformation is not stated, so we tested three options.
+
+```{r pca-check}
+pct <- function(p) round(100 * p$sdev[1:2]^2 / sum(p$sdev^2), 1)
+
+logx <- log2(expr + 1); logx <- logx[apply(logx, 1, var) > 0, ]
+raw  <- expr[apply(expr, 1, var) > 0, ]
+
+pca_log_unscaled <- prcomp(t(logx), scale. = FALSE)
+pca_log_scaled   <- prcomp(t(logx), scale. = TRUE)
+pca_raw_scaled   <- prcomp(t(raw),  scale. = TRUE)
+
+knitr::kable(tibble(PC = c("PC1", "PC2"), paper = c(14.6, 5.4),
+                    log2_unscaled = pct(pca_log_unscaled),
+                    log2_scaled   = pct(pca_log_scaled),
+                    raw_scaled    = pct(pca_raw_scaled)))
+```
+
+**Only untransformed, per-gene-scaled TMM values reproduce the paper exactly.**
+
+```{r fig1f, fig.width=6, fig.height=5}
+pca_df <- data.frame(pca_raw_scaled$x[, 1:2], group = group,
+                     sample = samples$analysis_id, batch = samples$batch)
+pca_df$PC1 <- -pca_df$PC1   # sign of a PC is arbitrary; flipped to match the paper
+pv <- pct(pca_raw_scaled)
+
+fig1f <- ggplot(pca_df, aes(PC1, PC2, colour = group)) +
+  geom_point(size = 2.5, alpha = 0.85) +
+  scale_colour_manual(values = grp_cols) +
+  labs(x = paste0("PC1 (", pv[1], "%)"), y = paste0("PC2 (", pv[2], "%)"), colour = NULL) +
+  theme_classic() + theme(legend.position = "top")
+fig1f
+ggsave("figures/fig1f_pca.png", fig1f, width = 6, height = 5, dpi = 300)
+```
+
+Embryos and media form separate arms and media do not separate by ploidy, as in the paper. A few samples sit on the "wrong" side:
+
+```{r pca-outliers}
+pca_df %>%
+  filter((group %in% c("EWE", "AWE") & PC1 < 0) | (group %in% c("ESM", "ASM") & PC1 > 0)) %>%
+  knitr::kable(digits = 1)
+```
+
+## NMD and apoptosis genes (Fig. 4b)
+
+```{r fig4b, fig.width=10, fig.height=5}
+genes   <- c("UPF1", "SMG1", "SMG7", "EIF4A3", "RBM8A", "CASC3",
+             "TP53", "BAX", "CASP3", "AURKA", "BUB1", "PLK1")
+paper_p <- c(0.17, 0.38, 7.1e-05, 7.1e-05, 0.00019, 0.0037,
+             9.7e-07, 6e-05, 0.0014, 0.00015, 0.0037, 0.00023)
+
+embryo  <- group %in% c("EWE", "AWE")
+gene_df <- map_dfr(genes, function(g)
+  tibble(gene = g, value = expr[g, embryo],
+         group = droplevels(group[embryo]), batch = samples$batch[embryo])) %>%
+  mutate(gene = factor(gene, levels = genes))
+
+p_one <- function(d) wilcox.test(value ~ group, data = d)$p.value
+
+p_table <- gene_df %>%
+  group_by(gene) %>%
+  group_modify(~ tibble(p_all = p_one(.x), p_batch2 = p_one(filter(.x, batch == "Batch 2")))) %>%
+  ungroup() %>%
+  mutate(paper_p = paper_p, across(where(is.numeric), ~ signif(.x, 2)))
+
+fig4b <- ggplot(gene_df, aes(group, value, fill = group)) +
+  geom_boxplot(outlier.shape = NA, alpha = 0.5) +
+  geom_jitter(width = 0.15, size = 0.8) +
+  facet_wrap(~ gene, nrow = 2, scales = "free_y") +
+  scale_fill_manual(values = grp_cols, guide = "none") +
+  labs(x = NULL, y = "Expression (TMM-normalized)") +
+  theme_classic()
+fig4b
+ggsave("figures/fig4b_stress_genes.png", fig4b, width = 10, height = 5, dpi = 300)
+```
+
+```{r fig4b-table}
+direction <- gene_df %>%
+  filter(batch == "Batch 2") %>%
+  group_by(gene, group) %>% summarise(median = median(value), .groups = "drop") %>%
+  pivot_wider(names_from = group, values_from = median) %>%
+  mutate(higher_in_batch2 = ifelse(AWE > EWE, "AWE", "EWE")) %>%
+  select(gene, higher_in_batch2)
+
+p_table <- left_join(p_table, direction, by = "gene")
+write_csv(p_table, "results/fig4b_pvalues.csv")
+knitr::kable(p_table)
+```
+
+`p_all` reproduces the paper's 12 p-values exactly. Within Batch 2 (see the batch section), TP53, CASP3, EIF4A3, RBM8A and AURKA stay significant, SMG7 and BAX do not, and **UPF1 is significantly higher in euploid embryos**, against the paper's NMD-activation story.
+
+## Pathway scores with ssGSEA (Fig. 2e)
+
+```{r fig2e-ssgsea, fig.width=10, fig.height=4, cache=TRUE}
+library(GSVA)
+library(org.Hs.eg.db)
+
+go_terms <- c("Macroautophagy"          = "GO:0016236",
+              "Vesicle transport"       = "GO:0016192",
+              "Small GTPase signalling" = "GO:0007264",
+              "Endosomal transport"     = "GO:0016197")
+
+go_map    <- AnnotationDbi::select(org.Hs.eg.db, keys = go_terms, keytype = "GOALL", columns = "SYMBOL")
+gene_sets <- lapply(go_terms, function(t) unique(go_map$SYMBOL[go_map$GOALL == t]))
+
+scores <- gsva(ssgseaParam(expr, gene_sets))
+
+score_df <- as.data.frame(t(scores)) %>%
+  mutate(group = group) %>%
+  pivot_longer(-group, names_to = "pathway", values_to = "score") %>%
+  filter(group %in% c("EWE", "ESM", "AWE")) %>%
+  mutate(group = factor(group, levels = c("EWE", "ESM", "AWE")),
+         pathway = factor(pathway, levels = names(go_terms)))
+
+pw <- function(d, a, b) wilcox.test(d$score[d$group == a], d$score[d$group == b])$p.value
+
+p_ss <- score_df %>%
+  group_by(pathway) %>%
+  group_modify(~ tibble(EWE_vs_ESM = pw(.x, "EWE", "ESM"),
+                        EWE_vs_AWE = pw(.x, "EWE", "AWE"),
+                        ESM_vs_AWE = pw(.x, "ESM", "AWE"))) %>%
+  ungroup() %>%
+  mutate(across(where(is.numeric), ~ signif(.x, 2)))
+knitr::kable(p_ss)
+
+fig2e <- ggplot(score_df, aes(group, score, fill = group)) +
+  geom_boxplot(outlier.shape = NA, alpha = 0.5) +
+  geom_jitter(width = 0.15, size = 0.8) +
+  facet_wrap(~ pathway, nrow = 1, scales = "free_y") +
+  scale_fill_manual(values = grp_cols, guide = "none") +
+  labs(x = NULL, y = "ssGSEA score",
+       caption = "Vesicle transport shown as GO:0016192; the paper's exact gene set could not be identified") +
+  theme_classic()
+fig2e
+ggsave("figures/fig2e_ssgsea.png", fig2e, width = 10, height = 4, dpi = 300)
+```
+
+Paper p-values (EWE vs ESM / EWE vs AWE / ESM vs AWE): macroautophagy 0.0013 / 0.062 / 7.9e-13; endosomal transport 0.0034 / 0.73 / 4.2e-11; small GTPase 0.6 / 0.21 / 0.91; vesicle transport 0.26 / 0.054 / 0.016. **Macroautophagy and endosomal transport reproduce closely**; small GTPase gives the same non-significant result. Seven candidate GO terms for "vesicle transport" (including GO:0016192, GO:0048193, GO:0098876, GO:0016050) all failed to match, so that gene set could not be identified from the Methods.
+
+# Robustness: sequencing batch
+
+## Batch is confounded with ploidy
+
+```{r batch-table}
+table(group, samples$batch)
+```
+
+Batch 1 contains **only aneuploid** samples and Batch 3 **only euploid** samples; only Batch 2 has both. Batch 3 was also sequenced much deeper (up to about 100 million reads for embryos 01 and 06) and its media mapped far better than Batch 2 media.
+
+```{r fig9-pca-batch, fig.width=6, fig.height=5}
+fig9 <- ggplot(pca_df, aes(PC1, PC2, colour = batch, shape = group)) +
+  geom_point(size = 2.5, alpha = 0.85) +
+  scale_shape_manual(values = c(EWE = 16, AWE = 17, ESM = 1, ASM = 2)) +
+  labs(x = paste0("PC1 (", pv[1], "%)"), y = paste0("PC2 (", pv[2], "%)"),
+       colour = "Batch", shape = "Group") +
+  theme_classic()
+fig9
+ggsave("figures/fig9_pca_batch.png", fig9, width = 6, height = 5, dpi = 300)
+```
+
+Aneuploid embryos split by batch, and Batch 2 euploid and aneuploid embryos overlap, so the embryo "ploidy separation" in Fig. 1f is largely a batch separation.
+
+## Does the correlation gap survive?
+
+```{r cor-by-batch}
+cor_subset <- function(keep) {
+  m <- sapply(levels(group), function(g) rowMeans(expr[, group == g & keep, drop = FALSE]))
+  l <- log10(m + 1)
+  round(c(euploid = cor(l[, "EWE"], l[, "ESM"]), aneuploid = cor(l[, "AWE"], l[, "ASM"])), 3)
+}
+
+robust <- rbind(
+  all_samples          = cor_subset(rep(TRUE, ncol(expr))),
+  without_embryos_01_06 = cor_subset(!samples$analysis_id %in% c("EWE01", "ESM01", "EWE06", "ESM06")),
+  without_batch3       = cor_subset(samples$batch != "Batch 3"),
+  batch2_only          = cor_subset(samples$batch == "Batch 2")
+)
+robust <- cbind(robust, gap = robust[, "euploid"] - robust[, "aneuploid"])
+knitr::kable(robust)
+```
+
+Removing Batch 3 shrinks the gap from 0.22 to about 0.05–0.07, and removing just two embryos (01 and 06) halves it.
+
+## Per-embryo correlations
+
+Group means give a single number with no test. Correlating each embryo with **its own** medium gives one value per embryo.
+
+```{r fig8-per-embryo, fig.width=6, fig.height=4.5}
+tab2 <- read_excel(xlsx_path, sheet = 2, skip = 2)
+
+pairs <- tab2 %>%
+  filter(`Included in primary analysis` == "Yes") %>%
+  select(embryo = `Embryo ID`, id = `Analysis ID`, Type,
+         batch = `Sequencing batch`, ploidy = `Ploidy status`) %>%
+  pivot_wider(id_cols = c(embryo, batch, ploidy), names_from = Type, values_from = id) %>%
+  filter(!is.na(WholeEmbryo), !is.na(SpentMedia))
+
+pairs$r <- map2_dbl(pairs$WholeEmbryo, pairs$SpentMedia,
+                    ~ cor(log10(expr[, .x] + 1), log10(expr[, .y] + 1)))
+
+tibble(test = c("All batches", "Batch 2 only"),
+       p = c(wilcox.test(r ~ ploidy, data = pairs)$p.value,
+             wilcox.test(r ~ ploidy, data = filter(pairs, batch == "Batch 2"))$p.value)) %>%
+  knitr::kable(digits = 6)
+
+fig8 <- ggplot(pairs, aes(ploidy, r, fill = ploidy)) +
+  geom_boxplot(outlier.shape = NA, alpha = 0.4) +
+  geom_jitter(aes(shape = batch), width = 0.15, size = 2) +
+  scale_fill_manual(values = c(Euploid = "#1C9FB0", Aneuploid = "#E8736B"), guide = "none") +
+  labs(x = NULL, y = "Embryo–medium correlation (Pearson r)", shape = "Batch") +
+  theme_classic()
+fig8
+ggsave("figures/fig8_per_embryo_r.png", fig8, width = 6, height = 4.5, dpi = 300)
+
+pairs %>% arrange(desc(r)) %>% head(4) %>% knitr::kable(digits = 3)
+```
+
+Euploid embryos do match their media better, even within Batch 2 alone (p ≈ 6 × 10⁻⁵), so the effect is real. But typical per-embryo correlations are much lower (medians about 0.54 vs 0.46), and two deeply sequenced Batch 3 embryos (06: r = 0.948; 01: r = 0.923) inflate the group-level number.
+
+# Track B: analysis of our own counts
+
+## Load counts
+
+```{r load-counts}
+fc <- read_tsv("data/featureCounts_counts.txt", comment = "#", show_col_types = FALSE)
+
+counts <- fc %>%
+  select(-Chr, -Start, -End, -Strand, -Length) %>%
+  column_to_rownames("Geneid") %>%
+  as.matrix()
+colnames(counts) <- sub("\\.bam$", "", basename(colnames(counts)))
+
+stopifnot(all(samples$run %in% colnames(counts)))
+counts <- counts[, samples$run]
+colnames(counts) <- samples$analysis_id
+
+# Convert Ensembl IDs to gene symbols (as in Table 7), summing IDs that share a symbol
+gene_map   <- read_tsv("data/gene_map.tsv", show_col_types = FALSE)
+sym        <- gene_map$gene_name[match(rownames(counts), gene_map$gene_id)]
+counts_sym <- rowsum(counts, sym)
+dim(counts_sym)
+```
+
+All 59,409 of our genes are in Table 7; its 136 extra genes are on unplaced scaffolds included only in GENCODE's primary-assembly annotation.
+
+## Our counts vs Table 7 (pipeline validation)
+
+```{r fig7-vs-table7, fig.width=6, fig.height=4}
+common <- intersect(rownames(counts_sym), rownames(expr))
+rho <- sapply(colnames(counts_sym), function(s)
+  cor(counts_sym[common, s], expr[common, s], method = "spearman"))
+summary(rho)
+
+rho_df <- tibble(sample = names(rho), rho = rho, group = group, batch = samples$batch)
+write_csv(rho_df, "results/fig7_rho_vs_table7.csv")
+
+fig7 <- ggplot(rho_df, aes(group, rho, fill = group)) +
+  geom_boxplot(outlier.shape = NA, alpha = 0.5) +
+  geom_jitter(width = 0.15, size = 1.2) +
+  scale_fill_manual(values = grp_cols, guide = "none") +
+  labs(x = NULL, y = "Spearman rho, our counts vs Table 7") +
+  theme_classic()
+fig7
+ggsave("figures/fig7_counts_vs_table7.png", fig7, width = 6, height = 4, dpi = 300)
+```
+
+Median ρ = 0.973: our independent pipeline recovers essentially the same gene-level profiles. The lowest agreement is in low-input spent media (minimum 0.66, ASM02).
+
+## Differential expression with TCC
+
+The paper used TCC's DEGES strategy (TMM normalisation with edgeR) and q < 0.05. TCC results are saved after the first run so re-knitting is fast.
+
+```{r tcc-de}
+library(TCC)
+
+comps <- list(EWE_vs_ESM = c("EWE", "ESM"), AWE_vs_ASM = c("AWE", "ASM"),
+              EWE_vs_AWE = c("EWE", "AWE"), ESM_vs_ASM = c("ESM", "ASM"))
+
+run_tcc <- function(g1, g2) {
+  keep <- group %in% c(g1, g2)
+  grp  <- factor(as.character(group[keep]), levels = c(g1, g2))
+  tcc  <- new("TCC", round(counts_sym)[, keep], grp)
+  tcc  <- filterLowCountGenes(tcc, low.count = 0)
+  tcc  <- calcNormFactors(tcc, norm.method = "tmm", test.method = "edger", iteration = 1)
+  tcc  <- estimateDE(tcc, test.method = "edger", FDR = 0.05)
+  list(res = getResult(tcc, sort = FALSE), norm = getNormalizedData(tcc), grp = grp)
+}
+
+if (file.exists("results/tcc_results.rds")) {
+  de <- readRDS("results/tcc_results.rds")
+} else {
+  de <- lapply(comps, function(x) run_tcc(x[1], x[2]))
+  saveRDS(de, "results/tcc_results.rds")
+}
+
+# m.value = log2(second group / first group)
+de_summary <- imap_dfr(de, function(d, nm) {
+  sig <- d$res$q.value < 0.05
+  tibble(comparison = nm, genes_tested = nrow(d$res),
+         higher_first  = sum(sig & d$res$m.value < 0, na.rm = TRUE),
+         higher_second = sum(sig & d$res$m.value > 0, na.rm = TRUE),
+         non_DEG = sum(!sig, na.rm = TRUE))
+}) %>% mutate(pct_non_DEG = round(100 * non_DEG / genes_tested, 1))
+knitr::kable(de_summary)
+```
+
+## Share of changed genes (Fig. 3a)
+
+```{r fig3a, fig.width=7, fig.height=2.5}
+fig3a_df <- de_summary %>%
+  filter(comparison %in% c("EWE_vs_ESM", "AWE_vs_ASM")) %>%
+  transmute(comparison, `Higher in embryo` = higher_first, `Non-DEG` = non_DEG,
+            `Higher in medium` = higher_second) %>%
+  pivot_longer(-comparison, names_to = "change", values_to = "n") %>%
+  group_by(comparison) %>% mutate(pct = 100 * n / sum(n)) %>% ungroup() %>%
+  mutate(change = factor(change, levels = c("Higher in medium", "Non-DEG", "Higher in embryo")))
+
+fig3a <- ggplot(fig3a_df, aes(pct, comparison, fill = change)) +
+  geom_col() +
+  scale_fill_manual(values = c("Higher in medium" = "#3B7BBF", "Non-DEG" = "grey70",
+                               "Higher in embryo" = "#D9372B")) +
+  labs(x = "Proportion (%)", y = NULL, fill = NULL) +
+  theme_classic()
+fig3a
+ggsave("figures/fig3a_deg_proportions.png", fig3a, width = 7, height = 2.5, dpi = 300)
+```
+
+Euploid pairs: 51% non-DEG (paper about 55%). Aneuploid pairs: 16% non-DEG (paper about 28%). The paper's key contrast reproduces, with a stronger effect in our data.
+
+## Stable genes
+
+```{r stable-genes}
+cv <- function(m) apply(m, 1, sd) / rowMeans(m)
+
+stable_genes <- function(d) {
+  g  <- levels(d$grp)
+  nd <- d$res$gene_id[d$res$q.value >= 0.05]
+  ok <- cv(d$norm[nd, d$grp == g[1], drop = FALSE]) < 1 &
+        cv(d$norm[nd, d$grp == g[2], drop = FALSE]) < 1
+  nd[!is.na(ok) & ok]
+}
+
+stable <- lapply(de, stable_genes)
+saveRDS(stable, "results/stable_genes.rds")
+knitr::kable(tibble(comparison = names(stable), ours = lengths(stable),
+                    paper = c(1295, 272, 5763, 1510)))
+```
+
+All four set sizes are within about 15–25% of the paper, and their ranking is identical.
+
+## GO enrichment of the stable genes (Fig. 2b)
+
+```{r fig2b-go, fig.width=8, fig.height=6, cache=TRUE}
+library(clusterProfiler)
+
+ego   <- enrichGO(gene = stable$EWE_vs_ESM, OrgDb = org.Hs.eg.db, keyType = "SYMBOL",
+                  ont = "BP", pAdjustMethod = "BH", qvalueCutoff = 0.05)
+go_df <- as.data.frame(ego)
+write_csv(go_df, "results/fig2b_go_stable_genes.csv")
+
+paper_terms <- c("small GTPase-mediated signal transduction", "Golgi vesicle transport",
+                 "regulation of small GTPase mediated signal transduction",
+                 "regulation of cellular catabolic process", "actin filament organization",
+                 "macroautophagy", "regulation of autophagy", "endosomal transport",
+                 "endocytic recycling")
+knitr::kable(tibble(term = paper_terms, found = paper_terms %in% go_df$Description,
+                    our_rank = match(paper_terms, go_df$Description)))
+
+fig2b <- dotplot(ego, showCategory = 20) + theme(axis.text.y = element_text(size = 8))
+fig2b
+ggsave("figures/fig2b_go_stable.png", fig2b, width = 8, height = 6, dpi = 300)
+```
+
+The paper's top themes reproduce (small GTPase signalling 1st, Golgi vesicle transport 2nd). Macroautophagy is enriched but ranks 25th rather than 2nd, and three autophagy/endosome terms are not significant.
+
+# Summary
+
+| Result | Reproduced? | Note |
+|---|---|---|
+| Embryo–medium correlation (Fig. 1g) | Exactly | Needs unstated log10 scaling; gap inflated by batch |
+| PCA (Fig. 1f) | Exactly | Needs unstated raw, scaled input; ploidy split largely batch |
+| NMD/apoptosis genes (Fig. 4b) | Exactly (12/12) | Apoptosis robust in Batch 2; NMD mixed (UPF1 reversed) |
+| ssGSEA (Fig. 2e) | 3 of 4 pathways | Vesicle gene set unidentified |
+| Our counts vs Table 7 | Median ρ = 0.973 | Independent pipeline validated |
+| Fewer stable genes in aneuploid pairs (Fig. 3a) | Yes | Stronger effect in our data |
+| Stable-gene GO (Fig. 2b) | Mostly | Top themes reproduced; autophagy weaker |
+
+**Conclusion.** The paper's analyses are highly reproducible and its core claims hold: euploid embryos match their media better, and stably released transcripts carry a vesicle-trafficking signature. However, batch is confounded with ploidy, and within the one mixed batch the euploid–aneuploid differences are about one-third of the published size. Two preprocessing steps (log10 before correlation; untransformed, scaled input to PCA) should be stated in the Methods.
+
+# Session info
+
+```{r session-info}
+sessionInfo()
+```
